@@ -39,6 +39,23 @@ h2{font-size:15px;text-transform:uppercase;letter-spacing:.04em;color:var(--navy
 .note{font-size:12.5px;color:var(--mut);margin-top:10px}
 @media (min-width:600px){.grid{grid-template-columns:1fr 1fr}main{padding:18px 18px 50px}}
 @media (min-width:880px){.cap{font-size:17.5px}.ttl{font-size:19px}}
+@media (min-width:1000px){
+ body.play{height:100vh;overflow:hidden}
+ body.play header{padding:8px 16px}
+ body.play main{max-width:none;height:calc(100vh - 46px);padding:10px 12px;overflow:hidden}
+ body.play #vPlay{display:grid;grid-template-columns:320px minmax(0,1fr);gap:12px;height:100%}
+ body.play .side{overflow:auto;padding-right:2px}
+ body.play .top{flex-direction:column;align-items:flex-start;gap:8px}
+ body.play .path{flex-direction:column;align-items:flex-start;gap:3px}
+ body.play .path .sep{display:none}
+ body.play .path .chip{display:block}
+ body.play .path .chip+.chip,body.play .path .sep+.chip{margin-left:0}
+ body.play .ctl .btn{padding:8px 11px;font-size:14.5px}
+ body.play .dots{margin-left:0;width:100%;margin-top:4px}
+ body.play .view{max-height:none;height:100%;display:flex;align-items:flex-start;justify-content:center;overflow:hidden;background:#fff}
+ body.play .view.zoomed{overflow:auto;display:block}
+ body.play .wrap{flex:0 0 auto}
+}
 @media (prefers-reduced-motion:reduce){.hl{animation:none}}
 </style></head><body>
 <header><b>SAP Security Navigation</b><span id="who">TIB Systems</span></header>
@@ -51,11 +68,13 @@ h2{font-size:15px;text-transform:uppercase;letter-spacing:.04em;color:var(--navy
  <p class="note">Screens were captured from an S/4HANA 2023 training system. Menus and screens on another system may differ.</p>
 </section>
 <section id="vPlay" class="hide">
+ <div class="side">
  <div class="top"><button class="btn" id="bBack">&larr; All navigations</button><div class="ttl"><span id="pt"></span><small id="pw"></small></div></div>
  <div class="tabs" id="tabs"></div>
  <div class="path" id="path"></div>
  <div class="cap"><i id="sn"></i><span id="cp"></span></div>
  <div class="ctl"><button class="btn" id="bPrev">&#9664; Previous</button><button class="btn pri" id="bNext">Next &#9654;</button><button class="btn" id="bPlay">Play</button><button class="btn" id="bZoom">Zoom in</button><button class="btn" id="bSnd">Sound on</button><div class="dots" id="dots"></div></div>
+ </div>
  <div class="view" id="view"><div class="wrap" id="wrap"><img id="im" alt=""><div class="hl hide" id="hl"></div></div></div>
 </section>
 </main>
@@ -64,7 +83,7 @@ h2{font-size:15px;text-transform:uppercase;letter-spacing:.04em;color:var(--navy
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)},NAV=window.NAV||[],cur=null,ri=0,si=0,timer=null,zoom=false,userZoom=null,AUD=new Audio(),snd=true,playing=false,SB=null,USER=null,LSU='sapnav_sec_user',CFG={url:'https://blfgwysgekfqhcafofhe.supabase.co',key:'sb_publishable_ThLetpd4hj49fjce-kXoFA_v4ghwIqV'};
-function view(v){['vLogin','vHome','vPlay'].forEach(function(x){$(x).classList.toggle('hide',x!==v)})}
+function view(v){['vLogin','vHome','vPlay'].forEach(function(x){$(x).classList.toggle('hide',x!==v)});document.body.classList.toggle('play',v==='vPlay')}
 function remember(u){try{if(u&&u.id)localStorage.setItem(LSU,JSON.stringify({id:u.id,email:u.email}))}catch(e){}}
 function remembered(){try{return JSON.parse(localStorage.getItem(LSU)||'null')}catch(e){return null}}
 function enter(){$('who').innerHTML=esc(USER.email||'')+' <button id="so">Sign out</button>';$('so').onclick=function(){try{localStorage.removeItem(LSU)}catch(e){}var p=SB?SB.auth.signOut():null;if(p&&p.then)p.then(function(){location.reload()},function(){location.reload()});else location.reload()};view('vHome');home()}
@@ -98,8 +117,9 @@ function show(){var r=cur.routes[ri],s=r.steps[si],n=r.steps.length;
 function say(s){try{AUD.pause()}catch(e){}if(!snd||!s.a)return;AUD.src='audio/a_'+s.a+'.mp3';var p=AUD.play();if(p&&p.catch)p.catch(function(){})}
 AUD.onended=function(){if(playing){timer=setTimeout(function(){timer=null;if(playing)go(1)},700)}};
 function place(){var s=cur.routes[ri].steps[si],v=$('view'),w=$('wrap'),narrow=window.innerWidth<880;
- zoom=userZoom===null?(narrow&&!!s.hl):userZoom;var f=zoom?(narrow?2.6:1.8):1;w.style.width=(f*100)+'%';$('bZoom').textContent=zoom?'Fit screen':'Zoom in';
- if(zoom&&s.hl){var W=v.clientWidth*f,H=W*s.h/s.w;v.scrollLeft=Math.max(0,(s.hl[0]+s.hl[2]/2)/s.w*W-v.clientWidth/2);v.scrollTop=Math.max(0,(s.hl[1]+s.hl[3]/2)/s.h*H-Math.min(v.clientHeight,H)/2)}else{v.scrollLeft=0;v.scrollTop=0}}
+ zoom=userZoom===null?(narrow&&!!s.hl):userZoom;var f=zoom?(narrow?2.6:1.8):1,wide=window.innerWidth>=1000;v.classList.toggle('zoomed',zoom);
+ if(wide){var fit=Math.min(v.clientWidth,v.clientHeight*s.w/s.h);w.style.width=Math.floor(fit*f)+'px'}else w.style.width=(f*100)+'%';$('bZoom').textContent=zoom?'Fit screen':'Zoom in';
+ if(zoom&&s.hl){var W=w.clientWidth,H=W*s.h/s.w;v.scrollLeft=Math.max(0,(s.hl[0]+s.hl[2]/2)/s.w*W-v.clientWidth/2);v.scrollTop=Math.max(0,(s.hl[1]+s.hl[3]/2)/s.h*H-Math.min(v.clientHeight,H)/2)}else{v.scrollLeft=0;v.scrollTop=0}}
 function go(d){var n=cur.routes[ri].steps.length;si=Math.max(0,Math.min(n-1,si+d));var last=si===n-1,was=playing;if(last)stop();show()}
 function stop(){playing=false;if(timer){clearTimeout(timer);timer=null}$('bPlay').textContent='Play'}
 $('bPrev').onclick=function(){stop();go(-1)};$('bNext').onclick=function(){stop();go(1)};
